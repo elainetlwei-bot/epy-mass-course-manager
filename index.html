@@ -405,13 +405,10 @@
         <div class="ctrl-label">Semester</div>
         <select id="cal-semester" onchange="renderCalendar()">
           <option value="Fall26">Fall 2026</option>
-          <option value="Winter26">Winter 2026</option>
           <option value="Spring27">Spring 2027</option>
           <option value="Fall27">Fall 2027</option>
-          <option value="Winter27">Winter 2027</option>
           <option value="Spring28">Spring 2028</option>
           <option value="Fall28">Fall 2028</option>
-          <option value="Winter28">Winter 2028</option>
           <option value="Spring29">Spring 2029</option>
           <option value="Fall29">Fall 2029</option>
         </select>
@@ -1142,6 +1139,7 @@ function syncCalSemester(){
   var schedVal = document.getElementById('sched-semester').value;
   var calSel = document.getElementById('cal-semester');
   if(schedVal.startsWith('Summer')) schedVal=schedVal.replace('Summer','Fall');
+  if(schedVal.startsWith('Winter')) schedVal='Spring'+yr2(getYear(schedVal)+1);
   for(var i=0;i<calSel.options.length;i++){
     if(calSel.options[i].value===schedVal){ calSel.value=schedVal; break; }
   }
