@@ -288,6 +288,7 @@
   <div class="tabs">
     <button class="tab active" onclick="showTab('semester')">Enrollment by semester</button>
     <button class="tab" onclick="showTab('ay')">Enrollment by AY</button>
+    <button class="tab" onclick="showTab('rotation')">Course rotation</button>
     <button class="tab" onclick="showTab('schedule')">Course scheduling</button>
     <button class="tab" onclick="showTab('calendar')">Week calendar</button>
   </div>
@@ -347,6 +348,12 @@
     </div>
   </div>
 
+  <div id="tab-rotation" style="display:none">
+    <div class="controls"><div class="ctrl-group"><div class="ctrl-label">Campus</div><select id="rot-campus" onchange="renderRotation()"><option value="">Both</option><option>Starkville</option><option>Online Ed.</option></select></div></div>
+    <p class="hint" style="margin-bottom:12px">Master course rotation · x = planned · ? / (x) = tentative · x (stop) = original spreadsheet notation · blank = not listed. Confirmed offerings automatically populate Course Scheduling; semester-specific overrides remain separate.</p>
+    <div class="table-wrap" id="rot-table" style="max-height:650px"></div>
+    <div class="add-bar"><button class="btn btn-sm" onclick="addRotationRow()">+ Add course / section</button><span class="hint">Rotation edits save in this browser and in Excel exports.</span></div>
+  </div>
   <!-- ══ SCHEDULING TAB ══ -->
   <div id="tab-schedule" style="display:none">
     <div class="controls" style="margin-bottom:1.25rem">
@@ -383,6 +390,7 @@
     </div>
     <div id="sched-add-panel" style="display:none;margin-bottom:1rem;padding:.75rem 1rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-secondary);font-size:12px"></div>
     <div class="metric-grid" id="sched-metrics"></div>
+    <div id="sched-summer-panel" style="margin-bottom:1rem"></div>
     <div class="table-wrap" id="sched-table-wrap"></div>
     <div id="sched-load-panel" style="margin-top:1.25rem"></div>
     <div class="add-bar" style="margin-top:.75rem">
@@ -399,15 +407,12 @@
           <option value="Fall26">Fall 2026</option>
           <option value="Winter26">Winter 2026</option>
           <option value="Spring27">Spring 2027</option>
-          <option value="Summer27">Summer 2027</option>
           <option value="Fall27">Fall 2027</option>
           <option value="Winter27">Winter 2027</option>
           <option value="Spring28">Spring 2028</option>
-          <option value="Summer28">Summer 2028</option>
           <option value="Fall28">Fall 2028</option>
           <option value="Winter28">Winter 2028</option>
           <option value="Spring29">Spring 2029</option>
-          <option value="Summer29">Summer 2029</option>
           <option value="Fall29">Fall 2029</option>
         </select>
       </div>
@@ -497,10 +502,12 @@ allTerms.sort(termSort);
 // ═══════════════════════════════════════════════
 //  PERSISTENCE (localStorage — works on GitHub Pages)
 // ═══════════════════════════════════════════════
+const DEFAULT_ROTATION = [["2513", "Starkville", "x", "x", "x", "x"], ["2513", "Starkville", "x", "", "x", ""], ["2513", "Online Ed.", "x", "x", "x", "x"], ["2543", "Starkville", "?", "", "x", ""], ["3063", "Starkville", "x", "x", "x", "x"], ["3063", "Online Ed.", "", "x", "", "x"], ["3143", "Starkville", "x", "x", "x", "x"], ["3143", "Starkville", "x", "x", "x", "x"], ["3503", "Starkville", "x", "x", "x", "x"], ["3503", "Online Ed.", "x", "x", "x", "x"], ["3513", "Starkville", "x", "x", "x", "x"], ["3513", "Online Ed.", "x", "x", "x", "x"], ["3543", "Starkville", "x", "x", "x", "x"], ["3543", "Online Ed.", "x", "x", "x", "x"], ["4073", "Starkville", "x", "x", "x", "x"], ["4214", "Starkville", "x", "x", "x", "x"], ["4214", "Online Ed.", "x", "", "x", ""], ["4313", "Starkville", "x", "x", "x", "x"], ["4313", "Online Ed.", "", "", "", ""], ["4513", "Starkville", "?", "x", "?", "x"], ["4553", "Starkville", "x", "x", "x", "x"], ["4683", "Starkville", "x", "", "x", ""], ["4683", "Online Ed.", "x", "x", "x", "x"], ["6073", "Starkville", "", "", "", "x"], ["6214", "Starkville", "x", "x", "x", "x"], ["6214", "Online Ed.", "x", "x", "x", "x"], ["6513", "Starkville", "x (stop)", "", "x", ""], ["6553", "Starkville", "", "x", "", ""], ["8214", "Starkville", "", "x", "", "x"], ["8214", "Online Ed.", "", "x", "", "x"], ["8223", "Starkville", "x", "", "", ""], ["8223", "Online Ed.", "", "x", "", ""], ["8263", "Starkville", "", "", "", "x"], ["8293", "Starkville", "", "", "(x)", ""], ["8293", "Online Ed.", "", "", "x", ""], ["8513", "Starkville", "", "x", "", "x"], ["8523", "Starkville", "", "x", "", ""], ["8533", "Starkville", "", "", "", "x"], ["9213", "Starkville", "x", "", "x", ""], ["9263 (upon request)", "Starkville", "", "", "", ""], ["9723", "Starkville", "x", "", "", ""], ["4033/6033", "Starkville", "x", "x", "x", "x"], ["4033/6033", "Online Ed.", "x", "x", "x", "x"], ["4073/6073", "Online Ed.", "x", "", "x", ""], ["4513/6513", "Online Ed.", "x", "x", "x", "x"], ["4553/6553", "Online Ed.", "x", "x", "x", "x"]];
+let rotationRows=JSON.parse(JSON.stringify(DEFAULT_ROTATION));
 const STORAGE_KEY = 'epy_enrollment_shell_v6';
 
 function persist(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({semRows:semRows, allTerms:allTerms, scheduleData:scheduleData})); }catch(e){}
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({semRows:semRows, allTerms:allTerms, scheduleData:scheduleData, rotationRows:rotationRows})); }catch(e){}
 }
 
 function loadPersisted(){
@@ -512,6 +519,7 @@ function loadPersisted(){
     try{ p = JSON.parse(raw); }catch(e){ return false; }
     if(!p || !p.semRows || !Array.isArray(p.semRows)) return false;
     semRows = p.semRows;
+    if(Array.isArray(p.rotationRows)) rotationRows=p.rotationRows;
     // Normalize and deduplicate on load
     sanitizeSemRows();
     // Merge any DEFAULT_DATA rows not already in saved data (e.g. newly added courses)
@@ -540,6 +548,8 @@ function clearAll(){
   try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
   semRows = JSON.parse(JSON.stringify(DEFAULT_DATA));
   scheduleData = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+  rotationRows=JSON.parse(JSON.stringify(DEFAULT_ROTATION));
+  renderRotation();
   allTerms = [...new Set(AY_DEFS.flatMap(d=>d.terms))];
   allTerms.sort(termSort);
   rebuildCourseFilter();
@@ -939,7 +949,41 @@ function getCourseFlag(course, campus, cap, trend){
   return {flagHigh, flagLow, isGrad};
 }
 
+// Summer history uses the five most recent recorded summers before the planned term.
+function seasonalHistory(row, season, before){
+  const terms=[...new Set(semRows.flatMap(r=>Object.keys(r.data).filter(t=>getSeason(t)===season && r.data[t]!=null)))].filter(t=>!before||getYear(t)<getYear(before)).sort(termSort).slice(-5);
+  const values=terms.filter(t=>Number(row.data[t])>0).map(t=>Number(row.data[t]));
+  return {count:values.length, years:terms.length, avg:values.length?values.reduce((a,b)=>a+b,0)/values.length:null, regular:terms.length>=3 && values.length>=Math.max(3,Math.ceil(terms.length*0.6))};
+}
+function summerHistory(row, before){ return seasonalHistory(row,'Summer',before); }
+function seasonalReviewCell(row, high){
+  const parts=['Summer','Winter'].map(season=>{
+    const h=seasonalHistory(row,season,null);
+    if(!h.count) return '';
+    const status=h.regular?'Regular':'Occasional';
+    return '<span title="'+season+': '+h.count+' of '+h.years+' recorded terms; average enrollment '+h.avg.toFixed(1)+' when offered">'+season+': '+h.count+'/'+h.years+' · '+status+'</span>';
+  }).filter(Boolean);
+  if(high) parts.push('<span class="flag-high" style="margin-left:0" title="Existing annual high-load criteria met; review summer capacity">▲ Consider summer offering</span>');
+  return '<td style="border-left:1px solid var(--border);line-height:1.6">'+(parts.length?parts.join('<br>'):'—')+'</td>';
+}
+function summerPanel(id, before, campus, scheduled){
+  const el=document.getElementById(id);
+  const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const years=AY_DEFS.filter(d=>ayIsComplete(d,semRows)).slice(-5);
+  const items=semRows.filter(r=>!campus||r.campus===campus).map(r=>{
+    const h=summerHistory(r,before), totals=years.map(d=>calcAYRow(r,d).total);
+    const high=getCourseFlag(r.course,r.campus,calcCAP(r.sections,totals),calcTrend(totals)).flagHigh;
+    return {r,h,high};
+  }).filter(x=>x.h.count||x.high).sort((a,b)=>rowSort(a.r,b.r));
+  const table=items.map(({r,h,high})=>{
+    const planned=scheduled&&scheduled.some(x=>x.course===r.course&&x.campus===r.campus);
+    return '<tr><td>'+esc(r.course)+'</td><td>'+esc(r.campus)+'</td><td>'+h.count+'/'+h.years+'</td><td>'+(h.avg===null?'—':h.avg.toFixed(1))+'</td><td>'+(h.regular?'Regular':h.count?'Occasional':'No recorded summer enrollment')+'</td><td>'+(high?'<span class="flag-high">'+(planned?'High load · already planned':'High load · consider summer')+'</span>':'—')+'</td></tr>';
+  }).join('');
+  el.innerHTML='<div class="metric" style="padding:12px"><div style="font-weight:700;margin-bottom:5px">Summer offering review</div><div class="hint" style="margin-bottom:8px">Regular = positive enrollment in at least 3 of the last 5 recorded summers (and at least 60% if fewer are available). Average uses summers with positive enrollment only. High load uses the existing AY criteria; recommendations are not automatic assignments.</div>'+(table?'<div class="table-wrap" style="max-height:300px"><table><thead><tr><th>Course</th><th>Campus</th><th>Summers offered</th><th>Avg summer enrollment</th><th>History</th><th>Planning reminder</th></tr></thead><tbody>'+table+'</tbody></table></div>':'No summer history or high-load courses found.')+'</div>';
+}
+
 function renderAY(){
+  ayFlags = {};
   const seen=new Set(); const ayRows=[];
   semRows.forEach(r=>{const k=r.course+'|'+r.campus; if(!seen.has(k)){seen.add(k);ayRows.push(r);}});
   ayRows.sort(rowSort);
@@ -1007,10 +1051,10 @@ function renderAY(){
   hdr+='<th class="num" style="border-left:2px solid var(--border-strong)" title="Mean enrollment across the years that have data. Years with no offering are skipped, not counted as zero.">5yr Avg ⓘ</th>'+
        '<th class="num" title="'+trendTip+'">Trend ⓘ</th>'+
        '<th class="num" title="Click any value to edit">Sec/yr ✎</th>'+
-       '<th class="num" title="Average students per section = total enrollment ÷ total sections run across the window (Sec/yr × number of AY columns). Because Sec/yr is a per-calendar-year figure, CAP does not equal 5yr Avg ÷ Sec/yr for courses not offered every year.">CAP ⓘ</th></tr>';
+       '<th class="num" title="Average students per section = total enrollment ÷ total sections run across the window (Sec/yr × number of AY columns). Because Sec/yr is a per-calendar-year figure, CAP does not equal 5yr Avg ÷ Sec/yr for courses not offered every year.">CAP ⓘ</th><th title="Positive enrollment in the last five recorded terms of each season. Regular = at least three offerings and at least 60% of recorded terms. Hover for average enrollment.">Summer / Winter ⓘ</th></tr>';
 
   const groups=[{key:'Starkville',label:'Starkville'},{key:'Online Ed.',label:'Online Education'}];
-  const totalCols=2+activeAYs.length+4;
+  const totalCols=2+activeAYs.length+5;
   let html='';
   groups.forEach(g=>{
     const gRows=computed.filter(c=>c.row.campus===g.key);
@@ -1051,7 +1095,7 @@ function renderAY(){
         '<td class="num" style="border-left:2px solid var(--border-strong);color:var(--text-secondary)">'+avgVal+'</td>'+
         '<td class="num" style="color:'+tC+'" title="'+trendTip+'">'+tV+'</td>'+
         '<td class="num editable" onclick="startSecEdit(this,\''+cEsc+'\',\''+campEsc+'\')" title="Click to edit"><span class="cv">'+(row.sections!=null?row.sections:'—')+'</span></td>'+
-        '<td class="num">'+(cap!=null?cap.toFixed(1):'—')+'</td></tr>';
+        '<td class="num">'+(cap!=null?cap.toFixed(1):'—')+'</td>'+seasonalReviewCell(row,flagHigh)+'</tr>';
     });
   });
   document.getElementById('ay-table-wrap').innerHTML='<table><thead>'+hdr+'</thead><tbody>'+html+'</tbody></table>';
@@ -1060,10 +1104,12 @@ function renderAY(){
 function showTab(name){
   document.getElementById('tab-semester').style.display=name==='semester'?'block':'none';
   document.getElementById('tab-ay').style.display=name==='ay'?'block':'none';
+  document.getElementById('tab-rotation').style.display=name==='rotation'?'block':'none';
+  if(name==='rotation') renderRotation();
   document.getElementById('tab-schedule').style.display=name==='schedule'?'block':'none';
   document.getElementById('tab-calendar').style.display=name==='calendar'?'block':'none';
   document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',
-    (i===0&&name==='semester')||(i===1&&name==='ay')||(i===2&&name==='schedule')||(i===3&&name==='calendar')));
+    (i===0&&name==='semester')||(i===1&&name==='ay')||(i===2&&name==='rotation')||(i===3&&name==='schedule')||(i===4&&name==='calendar')));
   if(name==='ay') renderAY();
   if(name==='schedule'){ renderAY(); renderSchedule(); }
   if(name==='calendar'){ syncCalSemester(); renderCalendar(); }
@@ -1095,6 +1141,7 @@ function setDefaultSchedSemester(){
 function syncCalSemester(){
   var schedVal = document.getElementById('sched-semester').value;
   var calSel = document.getElementById('cal-semester');
+  if(schedVal.startsWith('Summer')) schedVal=schedVal.replace('Summer','Fall');
   for(var i=0;i<calSel.options.length;i++){
     if(calSel.options[i].value===schedVal){ calSel.value=schedVal; break; }
   }
@@ -1205,6 +1252,23 @@ const SCHEDULE_TABLE = [
 ];
 
 // Semester helpers
+function rotationTableFor(semKey){
+  var col=['Fall27','Spring28','Fall28','Spring29'].indexOf(semKey);
+  if(col<0) return SCHEDULE_TABLE;
+  var entries=new Map(), idx=semToIdx(semKey);
+  rotationRows.forEach(function(r){
+    var m=String(r[0]).trim().match(/^(?:EPY\s*)?(\d{4}(?:\/\d{4})?)(?:\s|$)/i);
+    if(!m || !['Starkville','Online Ed.'].includes(r[1])) return;
+    var course=normalizeCourse('EPY '+m[1],r[1]), key=course+'|'+r[1];
+    if(!entries.has(key)) entries.set(key,{course:course,campus:r[1],sections:[]});
+    var pat=[0,0,0,0];
+    if(/^x(?:\s|$)/i.test(String(r[col+2]).trim())) pat[idx]=1;
+    entries.get(key).sections.push(pat);
+  });
+  return Array.from(entries.values());
+}
+function rotationControlled(semKey){return ['Fall27','Spring28','Fall28','Spring29'].includes(semKey);}
+
 function schedSeason(k){ for(var s of ['Summer','Fall','Winter','Spring']){ if(k.startsWith(s)) return s; } return ''; }
 function schedYear(k){ return 2000+parseInt(k.replace(/\D/g,'')); }
 
@@ -1355,11 +1419,11 @@ function buildAddPanel(semKey,campusFilter,tableRows,intersession){
       if(intersession){
         // For intersession: only show if it had history
         var season=schedSeason(semKey);
-        var hasHist=semRows.some(function(r){return r.course===course&&r.campus===campus&&Object.keys(r.data).some(function(t){return getSeason(t)===season&&r.data[t]!=null;});});
+        var hasHist=semRows.some(function(r){return r.course===course&&r.campus===campus&&Object.keys(r.data).some(function(t){return getSeason(t)===season&&r.data[t]!=null&&(season!=='Summer'||(Number(r.data[t])>0&&getYear(t)<getYear(semKey)));});});
         if(hasHist) removed.push({course:course,campus:campus,si:si});
       } else {
         // For regular: check if it was in the schedule table
-        var entry=SCHEDULE_TABLE.find(function(e){return e.course===course&&e.campus===campus;});
+        var entry=rotationTableFor(semKey).find(function(e){return e.course===course&&e.campus===campus;});
         if(entry) removed.push({course:course,campus:campus,si:si});
       }
     });
@@ -1375,7 +1439,7 @@ function buildAddPanel(semKey,campusFilter,tableRows,intersession){
 
   // Extra section for existing courses
   if(!intersession){
-    var canAdd=SCHEDULE_TABLE.filter(function(e){
+    var canAdd=rotationTableFor(semKey).filter(function(e){
       if(campusFilter&&e.campus!==campusFilter) return false;
       return true;
     });
@@ -1422,7 +1486,7 @@ function renderSchedule(){
       if(campusFilter&&r.campus!==campusFilter) return;
       var k=r.course+'|'+r.campus;
       if(seen.has(k)) return;
-      var hasHist=Object.keys(r.data).some(function(t){return getSeason(t)===season&&r.data[t]!=null;});
+      var hasHist=Object.keys(r.data).some(function(t){return getSeason(t)===season&&r.data[t]!=null&&(season!=='Summer'||(Number(r.data[t])>0&&getYear(t)<getYear(semKey)));});
       if(!hasHist) return;
       seen.add(k);
       if(scheduleData[semKey]&&scheduleData[semKey][r.course+'|'+r.campus+'|0']===null) return;
@@ -1444,7 +1508,7 @@ function renderSchedule(){
     }
   } else {
     // Regular semester: use SCHEDULE_TABLE
-    SCHEDULE_TABLE.forEach(function(entry){
+    rotationTableFor(semKey).forEach(function(entry){
       if(campusFilter&&entry.campus!==campusFilter) return;
       entry.sections.forEach(function(pat,si){
         if(!pat[idx]) return;
@@ -1465,22 +1529,25 @@ function renderSchedule(){
     });
     // Fully extra courses not in table
     if(scheduleData[semKey]){
-      var tableCourses=new Set(SCHEDULE_TABLE.map(function(e){return e.course+'|'+e.campus;}));
+      var tableCourses=new Set(rotationTableFor(semKey).map(function(e){return e.course+'|'+e.campus;}));
       Object.keys(scheduleData[semKey]).forEach(function(k){
         if(scheduleData[semKey][k]===null) return;
         var parts=k.split('|'), course=parts[0], campus=parts[1], si=parseInt(parts[2]);
         if(campusFilter&&campus!==campusFilter) return;
-        if(!tableCourses.has(course+'|'+campus)){
+        if(!tableCourses.has(course+'|'+campus) && (!rotationControlled(semKey)||si>=100)){
           rows.push({semKey:semKey,course:course,campus:campus,si:si,e:scheduleData[semKey][k],extra:true});
         }
       });
     }
   }
 
+  if(season==='Summer') summerPanel("sched-summer-panel",semKey,campusFilter,rows);
+  else document.getElementById("sched-summer-panel").innerHTML="";
+
   // Metrics
   var unassigned=rows.filter(function(r){return !r.e.instructor;}).length;
   var semLabel=semKey.replace(/([A-Za-z]+)(\d+)/,'$1 20$2');
-  var subLabel=(campusFilter||'All campuses')+(isInter?' \u00b7 from historical data':'');
+  var subLabel=(campusFilter||'All campuses')+(isInter?' \u00b7 from historical data':rotationControlled(semKey)?' · from course rotation':'');
   document.getElementById('sched-metrics').innerHTML=
     '<div class="metric"><div class="metric-label">Semester</div><div class="metric-value" style="font-size:18px">'+semLabel+'</div><div class="metric-sub">'+subLabel+'</div></div>'+
     '<div class="metric"><div class="metric-label">Sections</div><div class="metric-value">'+rows.length+'</div><div class="metric-sub">scheduled</div></div>'+
@@ -1668,7 +1735,7 @@ function renderCalendar(){
       if(campusFilter&&r.campus!==campusFilter) return;
       var k=r.course+'|'+r.campus;
       if(seen.has(k)) return;
-      var hasHist=Object.keys(r.data).some(function(t){return getSeason(t)===season&&r.data[t]!=null;});
+      var hasHist=Object.keys(r.data).some(function(t){return getSeason(t)===season&&r.data[t]!=null&&(season!=='Summer'||(Number(r.data[t])>0&&getYear(t)<getYear(semKey)));});
       if(!hasHist) return;
       seen.add(k);
       if(scheduleData[semKey]&&scheduleData[semKey][r.course+'|'+r.campus+'|0']===null) return;
@@ -1685,7 +1752,7 @@ function renderCalendar(){
       });
     }
   } else {
-    SCHEDULE_TABLE.forEach(function(entry){
+    rotationTableFor(semKey).forEach(function(entry){
       if(campusFilter&&entry.campus!==campusFilter) return;
       entry.sections.forEach(function(pat,si){
         if(!pat[idx]) return;
@@ -1704,12 +1771,12 @@ function renderCalendar(){
       }
     });
     if(scheduleData[semKey]){
-      var tableCourses=new Set(SCHEDULE_TABLE.map(function(e){return e.course+'|'+e.campus;}));
+      var tableCourses=new Set(rotationTableFor(semKey).map(function(e){return e.course+'|'+e.campus;}));
       Object.keys(scheduleData[semKey]).forEach(function(k){
         if(scheduleData[semKey][k]===null) return;
         var parts=k.split('|'),course=parts[0],campus=parts[1],si=parseInt(parts[2]);
         if(campusFilter&&campus!==campusFilter) return;
-        if(!tableCourses.has(course+'|'+campus)){
+        if(!tableCourses.has(course+'|'+campus) && (!rotationControlled(semKey)||si>=100)){
           allRows.push({course:course,campus:campus,e:scheduleData[semKey][k]});
         }
       });
@@ -2027,8 +2094,9 @@ function exportExcel(){
   ws2['!cols'] = [{wch:10},{wch:18},{wch:12},{wch:9},{wch:16},{wch:28},{wch:9}];
   XLSX.utils.book_append_sheet(wb, ws2, 'Schedule');
 
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Course #','Campus','Fall 2027','Spring 2028','Fall 2028','Spring 2029'],...rotationRows]),'EPY Course Rotation');
   XLSX.writeFile(wb, 'EPY_data_'+new Date().toISOString().slice(0,10)+'.xlsx');
-  showStatus('\u2713 Excel exported \u2014 Enrollment + Schedule sheets');
+  showStatus('\u2713 Excel exported \u2014 Enrollment + Schedule + Rotation sheets');
 }
 
 function importExcelFromBuffer(buffer){
@@ -2043,7 +2111,9 @@ function importExcelFromBuffer(buffer){
       return key ? wb.Sheets[key] : null;
     }
 
-    var enrollLoaded=false, schedLoaded=false;
+    var enrollLoaded=false, schedLoaded=false, rotationLoaded=false;
+    var rw=findSheet(wb,'EPY Course Rotation');
+    if(rw){var rr=XLSX.utils.sheet_to_json(rw,{header:1,defval:''});var hh=rr[0].map(x=>String(x).replace(/\s/g,'').replace('20','').toLowerCase());var ix=['fall27','spring28','fall28','spring29'].map(x=>hh.indexOf(x));if(ix.every(x=>x>=0)){rotationRows=rr.slice(1).filter(r=>r[0]!==''&&r[1]!=='').map(r=>[String(r[0]),String(r[1]),...ix.map(i=>String(r[i]??''))]);rotationLoaded=true;renderRotation();}}
 
     // ── Enrollment sheet ──
     var ws1 = findSheet(wb, 'Enrollment');
@@ -2120,11 +2190,12 @@ function importExcelFromBuffer(buffer){
       }
 
       persist();
-      if(enrollLoaded||schedLoaded){
+      if(enrollLoaded||schedLoaded||rotationLoaded){
         var msg='\u2713 Imported:';
         if(enrollLoaded) msg+=' Enrollment';
         if(enrollLoaded&&schedLoaded) msg+=' +';
         if(schedLoaded) msg+=' Schedule';
+        if(rotationLoaded) msg+=' Rotation';
         showStatus(msg);
       } else {
         showStatus('\u2717 No recognised sheets found. Expected sheets named Enrollment and/or Schedule.', false);
@@ -2133,6 +2204,18 @@ function importExcelFromBuffer(buffer){
     showStatus('\u2717 Import failed: '+err.message, false);
   }
 }
+
+
+function renderRotation(){
+ const root=document.getElementById('rot-table'); if(!root)return;
+ const campus=document.getElementById('rot-campus').value;
+ const table=document.createElement('table'); table.style.width='100%';
+ const head=table.createTHead().insertRow(); ['Course #','Campus','Fall 2027','Spring 2028','Fall 2028','Spring 2029'].forEach(t=>{const h=document.createElement('th');h.textContent=t;head.appendChild(h);});
+ const body=table.createTBody(), counts=[0,0,0,0], tentative=[0,0,0,0];
+ rotationRows.forEach((r,i)=>{if(campus&&r[1]!==campus)return; const tr=body.insertRow(); r.forEach((v,j)=>{const td=tr.insertCell(); const inp=document.createElement('input');inp.type='text';inp.value=v;inp.setAttribute('aria-label',head.cells[j].textContent+' row '+(i+1));inp.className='instr-input';inp.style.width=j<2?'150px':'90px';if(j>=2){inp.style.textAlign='center';td.style.textAlign='center';if(/^x(?:\s|$)/i.test(v)){counts[j-2]++;inp.style.background='var(--green-light)';}else if(v){tentative[j-2]++;inp.style.background='var(--purple-light)';}}inp.onchange=()=>{rotationRows[i][j]=inp.value.trim();persist();renderRotation();};td.appendChild(inp);});});
+ const foot=table.createTFoot(); [['Planned sections',counts],['Tentative / other marks',tentative]].forEach(([label,vals])=>{const tr=foot.insertRow();const td=tr.insertCell();td.colSpan=2;td.textContent=label;td.style.fontWeight='bold';vals.forEach(v=>{const c=tr.insertCell();c.textContent=v;c.style.textAlign='center';});});root.replaceChildren(table);
+}
+function addRotationRow(){rotationRows.push(['','Starkville','','','','']);document.getElementById('rot-campus').value='';persist();renderRotation();document.getElementById('rot-table').scrollTop=999999;}
 
 </script>
 </body>
