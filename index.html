@@ -289,8 +289,6 @@
     <button class="tab active" onclick="showTab('semester')">Enrollment by semester</button>
     <button class="tab" onclick="showTab('ay')">Enrollment by AY</button>
     <button class="tab" onclick="showTab('rotation')">Course rotation</button>
-    <button class="tab" onclick="showTab('schedule')">Course scheduling</button>
-    <button class="tab" onclick="showTab('calendar')">Week calendar</button>
   </div>
 
   <!-- ══ SEMESTER TAB ══ -->
@@ -350,85 +348,10 @@
 
   <div id="tab-rotation" style="display:none">
     <div class="controls"><div class="ctrl-group"><div class="ctrl-label">Campus</div><select id="rot-campus" onchange="renderRotation()"><option value="">Both</option><option>Starkville</option><option>Online Ed.</option></select></div></div>
-    <p class="hint" style="margin-bottom:12px">Master course rotation · x = planned · ? / (x) = tentative · x (stop) = original spreadsheet notation · blank = not listed. Confirmed offerings automatically populate Course Scheduling; semester-specific overrides remain separate.</p>
+    <p class="hint" style="margin-bottom:12px">Master course rotation · x = planned · ? / (x) = tentative · x (stop) = original spreadsheet notation · blank = not listed. Four-semester planning window advances after January 15 and September 15. New semesters start blank; earlier plans remain in Excel exports.</p>
     <div class="table-wrap" id="rot-table" style="max-height:650px"></div>
     <div class="add-bar"><button class="btn btn-sm" onclick="addRotationRow()">+ Add course / section</button><span class="hint">Rotation edits save in this browser and in Excel exports.</span></div>
   </div>
-  <!-- ══ SCHEDULING TAB ══ -->
-  <div id="tab-schedule" style="display:none">
-    <div class="controls" style="margin-bottom:1.25rem">
-      <div class="ctrl-group">
-        <div class="ctrl-label">Semester to plan</div>
-        <select id="sched-semester" onchange="renderSchedule()">
-          <option value="Fall26">Fall 2026</option>
-          <option value="Winter26">Winter 2026</option>
-          <option value="Spring27">Spring 2027</option>
-          <option value="Summer27">Summer 2027</option>
-          <option value="Fall27">Fall 2027</option>
-          <option value="Winter27">Winter 2027</option>
-          <option value="Spring28">Spring 2028</option>
-          <option value="Summer28">Summer 2028</option>
-          <option value="Fall28">Fall 2028</option>
-          <option value="Winter28">Winter 2028</option>
-          <option value="Spring29">Spring 2029</option>
-          <option value="Summer29">Summer 2029</option>
-          <option value="Fall29">Fall 2029</option>
-        </select>
-      </div>
-      <div class="ctrl-group">
-        <div class="ctrl-label">Campus</div>
-        <select id="sched-campus" onchange="renderSchedule()">
-          <option value="">Both</option>
-          <option value="Starkville">Starkville</option>
-          <option value="Online Ed.">Online Ed.</option>
-        </select>
-      </div>
-      <div style="margin-left:auto;align-self:flex-end;display:flex;gap:6px">
-        <button class="btn btn-sm btn-success" onclick="toggleAddPanel()">+ Add / Restore</button>
-
-      </div>
-    </div>
-    <div id="sched-add-panel" style="display:none;margin-bottom:1rem;padding:.75rem 1rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-secondary);font-size:12px"></div>
-    <div class="metric-grid" id="sched-metrics"></div>
-    <div id="sched-summer-panel" style="margin-bottom:1rem"></div>
-    <div class="table-wrap" id="sched-table-wrap"></div>
-    <div id="sched-load-panel" style="margin-top:1.25rem"></div>
-    <div class="add-bar" style="margin-top:.75rem">
-      <span class="hint">Instructor assignments save automatically · ✕ removes a section · + Add / Restore adds sections or courses back</span>
-    </div>
-  </div>
-
-  <!-- ══ CALENDAR TAB ══ -->
-  <div id="tab-calendar" style="display:none">
-    <div class="controls" style="margin-bottom:1.25rem">
-      <div class="ctrl-group">
-        <div class="ctrl-label">Semester</div>
-        <select id="cal-semester" onchange="renderCalendar()">
-          <option value="Fall26">Fall 2026</option>
-          <option value="Spring27">Spring 2027</option>
-          <option value="Fall27">Fall 2027</option>
-          <option value="Spring28">Spring 2028</option>
-          <option value="Fall28">Fall 2028</option>
-          <option value="Spring29">Spring 2029</option>
-          <option value="Fall29">Fall 2029</option>
-        </select>
-      </div>
-      <div class="ctrl-group">
-        <div class="ctrl-label">Campus</div>
-        <select id="cal-campus" onchange="renderCalendar()">
-          <option value="Starkville" selected>Starkville</option>
-          <option value="">Both</option>
-        </select>
-      </div>
-    </div>
-    <div id="cal-conflict-banner" style="display:none;margin-bottom:1rem;padding:.6rem 1rem;border-radius:var(--radius);background:#fcebeb;color:var(--danger);font-size:12px;font-weight:600;border:1px solid var(--danger)"></div>
-    <div id="cal-wrap" style="overflow-x:auto"></div>
-    <div style="margin-top:.75rem;display:flex;flex-wrap:wrap;gap:16px;font-size:11px;color:var(--text-tertiary);align-items:center">
-      <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#fcebeb;border:1px solid var(--danger);margin-right:4px;vertical-align:middle"></span>Conflict between EPY 4xxx courses</span>
-      <span style="font-style:italic">Online/Async and unscheduled sections not shown on grid</span>
-    </div>
-  </div>
-
 </div><!-- /container -->
 
 <script>
@@ -500,11 +423,23 @@ allTerms.sort(termSort);
 //  PERSISTENCE (localStorage — works on GitHub Pages)
 // ═══════════════════════════════════════════════
 const DEFAULT_ROTATION = [["2513", "Starkville", "x", "x", "x", "x"], ["2513", "Starkville", "x", "", "x", ""], ["2513", "Online Ed.", "x", "x", "x", "x"], ["2543", "Starkville", "?", "", "x", ""], ["3063", "Starkville", "x", "x", "x", "x"], ["3063", "Online Ed.", "", "x", "", "x"], ["3143", "Starkville", "x", "x", "x", "x"], ["3143", "Starkville", "x", "x", "x", "x"], ["3503", "Starkville", "x", "x", "x", "x"], ["3503", "Online Ed.", "x", "x", "x", "x"], ["3513", "Starkville", "x", "x", "x", "x"], ["3513", "Online Ed.", "x", "x", "x", "x"], ["3543", "Starkville", "x", "x", "x", "x"], ["3543", "Online Ed.", "x", "x", "x", "x"], ["4073", "Starkville", "x", "x", "x", "x"], ["4214", "Starkville", "x", "x", "x", "x"], ["4214", "Online Ed.", "x", "", "x", ""], ["4313", "Starkville", "x", "x", "x", "x"], ["4313", "Online Ed.", "", "", "", ""], ["4513", "Starkville", "?", "x", "?", "x"], ["4553", "Starkville", "x", "x", "x", "x"], ["4683", "Starkville", "x", "", "x", ""], ["4683", "Online Ed.", "x", "x", "x", "x"], ["6073", "Starkville", "", "", "", "x"], ["6214", "Starkville", "x", "x", "x", "x"], ["6214", "Online Ed.", "x", "x", "x", "x"], ["6513", "Starkville", "x (stop)", "", "x", ""], ["6553", "Starkville", "", "x", "", ""], ["8214", "Starkville", "", "x", "", "x"], ["8214", "Online Ed.", "", "x", "", "x"], ["8223", "Starkville", "x", "", "", ""], ["8223", "Online Ed.", "", "x", "", ""], ["8263", "Starkville", "", "", "", "x"], ["8293", "Starkville", "", "", "(x)", ""], ["8293", "Online Ed.", "", "", "x", ""], ["8513", "Starkville", "", "x", "", "x"], ["8523", "Starkville", "", "x", "", ""], ["8533", "Starkville", "", "", "", "x"], ["9213", "Starkville", "x", "", "x", ""], ["9263 (upon request)", "Starkville", "", "", "", ""], ["9723", "Starkville", "x", "", "", ""], ["4033/6033", "Starkville", "x", "x", "x", "x"], ["4033/6033", "Online Ed.", "x", "x", "x", "x"], ["4073/6073", "Online Ed.", "x", "", "x", ""], ["4513/6513", "Online Ed.", "x", "x", "x", "x"], ["4553/6553", "Online Ed.", "x", "x", "x", "x"]];
+const BASE_ROTATION_TERMS=['Fall 2027','Spring 2028','Fall 2028','Spring 2029'];
+let rotationTerms=BASE_ROTATION_TERMS.slice();
 let rotationRows=JSON.parse(JSON.stringify(DEFAULT_ROTATION));
+function rollingTerms(now=new Date()){
+ const y=now.getFullYear(), m=now.getMonth()+1, d=now.getDate();
+ const afterSep=m>9||(m===9&&d>15), afterJan=m>1||(m===1&&d>15);
+ let year=y+1, fall=afterSep;
+ if(!afterJan){year=y;fall=true;}
+ return Array.from({length:4},()=>{const t=(fall?'Fall ':'Spring ')+year;if(fall)year++;fall=!fall;return t;});
+}
+function ensureRotationTerms(terms){terms.forEach(t=>{if(!rotationTerms.includes(t)){rotationTerms.push(t);rotationRows.forEach(r=>r.push(''));}});}
+function rotationOrder(t){const [season,y]=t.split(' ');return Number(y)*2+(season==='Fall'?1:0);}
+
 const STORAGE_KEY = 'epy_enrollment_shell_v6';
 
 function persist(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({semRows:semRows, allTerms:allTerms, scheduleData:scheduleData, rotationRows:rotationRows})); }catch(e){}
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({semRows:semRows, allTerms:allTerms, scheduleData:scheduleData, rotationRows:rotationRows, rotationTerms:rotationTerms})); }catch(e){}
 }
 
 function loadPersisted(){
@@ -516,7 +451,7 @@ function loadPersisted(){
     try{ p = JSON.parse(raw); }catch(e){ return false; }
     if(!p || !p.semRows || !Array.isArray(p.semRows)) return false;
     semRows = p.semRows;
-    if(Array.isArray(p.rotationRows)) rotationRows=p.rotationRows;
+    if(Array.isArray(p.rotationRows)) {rotationRows=p.rotationRows; rotationTerms=Array.isArray(p.rotationTerms)?p.rotationTerms:BASE_ROTATION_TERMS.slice();}
     // Normalize and deduplicate on load
     sanitizeSemRows();
     // Merge any DEFAULT_DATA rows not already in saved data (e.g. newly added courses)
@@ -546,6 +481,7 @@ function clearAll(){
   semRows = JSON.parse(JSON.stringify(DEFAULT_DATA));
   scheduleData = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
   rotationRows=JSON.parse(JSON.stringify(DEFAULT_ROTATION));
+  rotationTerms=BASE_ROTATION_TERMS.slice();
   renderRotation();
   allTerms = [...new Set(AY_DEFS.flatMap(d=>d.terms))];
   allTerms.sort(termSort);
@@ -1099,17 +1035,9 @@ function renderAY(){
 }
 
 function showTab(name){
-  document.getElementById('tab-semester').style.display=name==='semester'?'block':'none';
-  document.getElementById('tab-ay').style.display=name==='ay'?'block':'none';
-  document.getElementById('tab-rotation').style.display=name==='rotation'?'block':'none';
-  if(name==='rotation') renderRotation();
-  document.getElementById('tab-schedule').style.display=name==='schedule'?'block':'none';
-  document.getElementById('tab-calendar').style.display=name==='calendar'?'block':'none';
-  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',
-    (i===0&&name==='semester')||(i===1&&name==='ay')||(i===2&&name==='rotation')||(i===3&&name==='schedule')||(i===4&&name==='calendar')));
-  if(name==='ay') renderAY();
-  if(name==='schedule'){ renderAY(); renderSchedule(); }
-  if(name==='calendar'){ syncCalSemester(); renderCalendar(); }
+ ['semester','ay','rotation'].forEach((n,i)=>{document.getElementById('tab-'+n).style.display=n===name?'block':'none';document.querySelectorAll('.tab')[i].classList.toggle('active',n===name);});
+ if(name==='ay') renderAY();
+ if(name==='rotation') renderRotation();
 }
 
 // On load, open the Course Scheduling tab on the most recent semester that has been
@@ -1469,6 +1397,7 @@ function buildAddPanel(semKey,campusFilter,tableRows,intersession){
 }
 
 function renderSchedule(){
+ if(!document.getElementById("sched-semester"))return;
   var semKey=document.getElementById('sched-semester').value;
   var campusFilter=document.getElementById('sched-campus').value;
   var idx=semToIdx(semKey);
@@ -2092,7 +2021,7 @@ function exportExcel(){
   ws2['!cols'] = [{wch:10},{wch:18},{wch:12},{wch:9},{wch:16},{wch:28},{wch:9}];
   XLSX.utils.book_append_sheet(wb, ws2, 'Schedule');
 
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Course #','Campus','Fall 2027','Spring 2028','Fall 2028','Spring 2029'],...rotationRows]),'EPY Course Rotation');
+  ensureRotationTerms(rollingTerms()); const ordered=rotationTerms.slice().sort((a,b)=>rotationOrder(a)-rotationOrder(b)); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Course #','Campus',...ordered],...rotationRows.map(r=>[r[0],r[1],...ordered.map(t=>r[2+rotationTerms.indexOf(t)]??'')])]),'EPY Course Rotation');
   XLSX.writeFile(wb, 'EPY_data_'+new Date().toISOString().slice(0,10)+'.xlsx');
   showStatus('\u2713 Excel exported \u2014 Enrollment + Schedule + Rotation sheets');
 }
@@ -2111,7 +2040,11 @@ function importExcelFromBuffer(buffer){
 
     var enrollLoaded=false, schedLoaded=false, rotationLoaded=false;
     var rw=findSheet(wb,'EPY Course Rotation');
-    if(rw){var rr=XLSX.utils.sheet_to_json(rw,{header:1,defval:''});var hh=rr[0].map(x=>String(x).replace(/\s/g,'').replace('20','').toLowerCase());var ix=['fall27','spring28','fall28','spring29'].map(x=>hh.indexOf(x));if(ix.every(x=>x>=0)){rotationRows=rr.slice(1).filter(r=>r[0]!==''&&r[1]!=='').map(r=>[String(r[0]),String(r[1]),...ix.map(i=>String(r[i]??''))]);rotationLoaded=true;renderRotation();}}
+    if(rw){
+      const rr=XLSX.utils.sheet_to_json(rw,{header:1,defval:''});
+      const cols=(rr[0]||[]).map((v,i)=>{const m=String(v).trim().match(/^(Fall|Spring)\s*(20)?(\d{2})$/i);return m?{i,t:(m[1].toLowerCase()==='fall'?'Fall ':'Spring ')+ '20'+m[3]}:null;}).filter(Boolean);
+      if(cols.length){rotationTerms=cols.map(c=>c.t);rotationRows=rr.slice(1).filter(r=>r[0]!==''&&['Starkville','Online Ed.'].includes(String(r[1]).trim())).map(r=>[String(r[0]),String(r[1]).trim(),...cols.map(c=>String(r[c.i]??''))]);rotationLoaded=true;renderRotation();}
+    }
 
     // ── Enrollment sheet ──
     var ws1 = findSheet(wb, 'Enrollment');
@@ -2208,12 +2141,13 @@ function renderRotation(){
  const root=document.getElementById('rot-table'); if(!root)return;
  const campus=document.getElementById('rot-campus').value;
  const table=document.createElement('table'); table.style.width='100%';
- const head=table.createTHead().insertRow(); ['Course #','Campus','Fall 2027','Spring 2028','Fall 2028','Spring 2029'].forEach(t=>{const h=document.createElement('th');h.textContent=t;head.appendChild(h);});
+ const visible=rollingTerms(); ensureRotationTerms(visible); const indices=[0,1,...visible.map(t=>2+rotationTerms.indexOf(t))];
+ const head=table.createTHead().insertRow(); ['Course #','Campus',...visible].forEach(t=>{const h=document.createElement('th');h.textContent=t;head.appendChild(h);});
  const body=table.createTBody(), counts=[0,0,0,0], tentative=[0,0,0,0];
- rotationRows.forEach((r,i)=>{if(campus&&r[1]!==campus)return; const tr=body.insertRow(); r.forEach((v,j)=>{const td=tr.insertCell(); const inp=document.createElement('input');inp.type='text';inp.value=v;inp.setAttribute('aria-label',head.cells[j].textContent+' row '+(i+1));inp.className='instr-input';inp.style.width=j<2?'150px':'90px';if(j>=2){inp.style.textAlign='center';td.style.textAlign='center';if(/^x(?:\s|$)/i.test(v)){counts[j-2]++;inp.style.background='var(--green-light)';}else if(v){tentative[j-2]++;inp.style.background='var(--purple-light)';}}inp.onchange=()=>{rotationRows[i][j]=inp.value.trim();persist();renderRotation();};td.appendChild(inp);});});
+ rotationRows.forEach((r,i)=>{if(campus&&r[1]!==campus)return; const tr=body.insertRow(); indices.forEach((idx,j)=>{const v=r[idx]??'';const td=tr.insertCell(); const inp=document.createElement('input');inp.type='text';inp.value=v;inp.setAttribute('aria-label',head.cells[j].textContent+' row '+(i+1));inp.className='instr-input';inp.style.width=j<2?'150px':'90px';if(j>=2){inp.style.textAlign='center';td.style.textAlign='center';if(/^x(?:\s|$)/i.test(v)){counts[j-2]++;inp.style.background='var(--green-light)';}else if(v){tentative[j-2]++;inp.style.background='var(--purple-light)';}}inp.onchange=()=>{rotationRows[i][idx]=inp.value.trim();persist();renderRotation();};td.appendChild(inp);});});
  const foot=table.createTFoot(); [['Planned sections',counts],['Tentative / other marks',tentative]].forEach(([label,vals])=>{const tr=foot.insertRow();const td=tr.insertCell();td.colSpan=2;td.textContent=label;td.style.fontWeight='bold';vals.forEach(v=>{const c=tr.insertCell();c.textContent=v;c.style.textAlign='center';});});root.replaceChildren(table);
 }
-function addRotationRow(){rotationRows.push(['','Starkville','','','','']);document.getElementById('rot-campus').value='';persist();renderRotation();document.getElementById('rot-table').scrollTop=999999;}
+function addRotationRow(){ensureRotationTerms(rollingTerms());rotationRows.push(['','Starkville',...rotationTerms.map(()=> '')]);document.getElementById('rot-campus').value='';persist();renderRotation();document.getElementById('rot-table').scrollTop=999999;}
 
 </script>
 </body>
